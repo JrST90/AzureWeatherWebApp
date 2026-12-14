@@ -1,0 +1,125 @@
+﻿@page "/"
+@using AzureWeatherWebApp.Models
+@inject HttpClient Http
+
+<PageTitle>Azure Weather Dashboard</PageTitle>
+
+<div class="container py-4">
+    <h1 class="mb-2">Current Weather</h1>
+    <p class="text-muted mb-4">Select a city to fetch live weather conditions.</p>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        @foreach (var city in Cities)
+        {
+            <button class="btn @(SelectedCity == city ? "btn-primary" : "btn-outline-primary")"
+                    @onclick="() => LoadWeatherAsync(city)"
+                    disabled="@IsLoading">
+                @city.Name
+            </button>
+        }
+    </div>
+
+    @if (IsLoading)
+    {
+        <div class="alert alert-info" style="max-width: 420px;">
+            Loading weather for @SelectedCity?.Name...
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(ErrorMessage))
+    {
+        <div class="alert alert-danger" style="max-width: 420px;">
+            @ErrorMessage
+        </div>
+    }
+    else if (Weather is not null && SelectedCity is not null)
+    {
+        <div class="card shadow-sm" style="max-width: 420px;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h3 class="card-title mb-0">@SelectedCity.Name</h3>
+                    <span class="fs-1" title="@Weather.Condition">@GetWeatherEmoji(Weather.IconCode)</span>
+                </div>
+
+                <h2 class="display-5 fw-bold mb-1">@Weather.Temperature.ToString("0.#")°F</h2>
+                <p class="lead mb-3">@Weather.Condition</p>
+
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Feels Like</span>
+                        <strong>@Weather.FeelsLike.ToString("0.#")°F</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Humidity</span>
+                        <strong>@Weather.Humidity%</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span class="text-muted">Wind Speed</span>
+                        <strong>@Weather.WindSpeed.ToString("0.#") mph</strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private record CityOption(string Name, double Lat, double Lon);
+
+    private readonly List<CityOption> Cities =
+    [
+        new("Pittsburgh, PA", 40.4406, -79.9959),
+        new("Philadelphia, PA", 39.9526, -75.1652),
+        new("Miami, FL", 25.7617, -80.1918),
+        new("Denver, CO", 39.7392, -104.9903),
+        new("Seattle, WA", 47.6062, -122.3321)
+    ];
+
+    private CityOption? SelectedCity;
+    private WeatherResponse? Weather;
+    private bool IsLoading;
+    private string? ErrorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadWeatherAsync(Cities[0]);
+    }
+
+    // Function to load weather data for the selected city by calling the AzureWeatherApi.
+    private async Task LoadWeatherAsync(CityOption city)
+    {
+        SelectedCity = city;
+        IsLoading = true;
+        ErrorMessage = null;
+
+        // Pass latitude and longitude to the API to fetch weather data for the selected city.
+        try
+        {
+            Weather = await Http.GetFromJsonAsync<WeatherResponse>(
+                $"/api/weather?lat={city.Lat}&lon={city.Lon}");
+        }
+        catch (Exception)
+        {
+            ErrorMessage = "Could not reach AzureWeatherApi. Make sure the API project is running on https://localhost:7074.";
+            Weather = null;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    // Function to map weather icon codes to corresponding emojis for display.
+    private static string GetWeatherEmoji(int iconCode) => iconCode switch
+    {
+        1 or 2 or 3 => "☀️",
+        4 or 5 or 6 => "⛅",
+        7 or 8 => "☁️",
+        11 => "🌫️",
+        12 or 13 or 14 or 18 => "🌧️",
+        15 or 16 or 17 => "⛈️",
+        19 or 20 or 21 or 22 or 23 or 24 or 25 or 26 or 29 => "❄️",
+        33 or 34 => "🌙",
+        35 or 36 or 37 or 38 => "☁️",
+        _ => "🌡️"
+    };
+}
