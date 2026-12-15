@@ -59,11 +59,39 @@
                 </ul>
             </div>
         </div>
+
+        @if (Forecast is not null && Forecast.Count > 0)
+        {
+            <h3 class="mt-4 mb-3">5-Day Forecast</h3>
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-5 g-3">
+                @foreach (var day in Forecast)
+                {
+                    <div class="col">
+                        <div class="card h-100 shadow-sm text-center">
+                            <div class="card-body">
+                                <h6 class="card-subtitle mb-2 text-muted">@day.Date.ToString("ddd, MMM d")</h6>
+                                <div class="fs-1 my-2" title="@day.Condition">@GetWeatherEmoji(day.IconCode)</div>
+                                <p class="small mb-2">@day.Condition</p>
+                                <div>
+                                    <strong>@day.HighTemp.ToString("0")&deg;</strong>
+                                    <span class="text-muted"> / @day.LowTemp.ToString("0")&deg;</span>
+                                </div>
+                                <div class="small text-primary mt-1">
+                                    💧@day.PrecipitationProbability%
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
     }
 </div>
 
 @code {
     private record CityOption(string Name, double Lat, double Lon);
+
+    private List<DailyForecast>? Forecast;
 
     private readonly List<CityOption> Cities =
     [
@@ -94,13 +122,21 @@
         // Pass latitude and longitude to the API to fetch weather data for the selected city.
         try
         {
-            Weather = await Http.GetFromJsonAsync<WeatherResponse>(
-                $"/api/weather?lat={city.Lat}&lon={city.Lon}");
+            var currentTask = Http.GetFromJsonAsync<WeatherResponse>($"/api/weather?lat={city.Lat}&lon={city.Lon}");
+
+            var forecastTask = Http.GetFromJsonAsync<List<DailyForecast>>($"/api/weather/forecast?lat={city.Lat}&lon={city.Lon}");
+
+            await Task.WhenAll(currentTask, forecastTask);
+
+            Weather = await currentTask;
+
+            Forecast = await forecastTask;
         }
         catch (Exception)
         {
             ErrorMessage = "Could not reach AzureWeatherApi. Make sure the API project is running on https://localhost:7074.";
             Weather = null;
+            Forecast = null;
         }
         finally
         {
