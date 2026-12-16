@@ -33,7 +33,7 @@
     @if (IsLoading)
     {
         <div class="alert alert-info" style="max-width: 420px;">
-            Loading weather for @SelectedCity?.Name...
+            Loading weather for @(SelectedCity?.Name ?? "Your current location")...
         </div>
     }
     else if (!string.IsNullOrEmpty(ErrorMessage))
@@ -71,6 +71,7 @@
 
     private async Task UseCurrentLocationAsync()
     {
+        SelectedCity = null;
         IsLoading = true;
         ErrorMessage = null;
 
