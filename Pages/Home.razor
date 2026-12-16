@@ -4,6 +4,7 @@
 @using AzureWeatherWebApp.Services
 @inject WeatherService WeatherService
 @inject IConfiguration Configuration
+@inject IJSRuntime JS
 
 <PageTitle>Azure Weather Dashboard</PageTitle>
 
@@ -48,12 +49,29 @@
     private CityOption? SelectedCity;
     private WeatherResponse? Weather;
     private List<DailyForecast>? Forecast;
-    private bool IsLoading;
+    private bool IsLoading = true;
     private string? ErrorMessage;
 
     protected override async Task OnInitializedAsync()
     {
         Cities = Configuration.GetSection("DefaultCities").Get<List<CityOption>>() ?? [];
+
+        try
+        {
+            var coords = await JS.InvokeAsync<BrowserCoordinates>("getBrowserLocation");
+
+            var currLocation = new CityOption("Current Location", coords.Lat, coords.Lon);
+
+            if (Cities.Count > 0)
+            {
+                Cities[0] = currLocation;
+            }
+            else
+            {
+                Cities.Add(currLocation);
+            }
+        }
+        catch (JSException){}
 
         if (Cities.Count > 0)
         {
