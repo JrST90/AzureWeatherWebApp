@@ -3,6 +3,7 @@
 @using AzureWeatherWebApp.Models
 @using AzureWeatherWebApp.Services
 @inject WeatherService WeatherService
+@inject IConfiguration Configuration
 
 <PageTitle>Azure Weather Dashboard</PageTitle>
 
@@ -43,15 +44,7 @@
 
 @code 
 {
-    private readonly List<CityOption> Cities =
-    [
-        new("Pittsburgh, PA", 40.4406, -79.9959),
-        new("Philadelphia, PA", 39.9526, -75.1652),
-        new("Miami, FL", 25.7617, -80.1918),
-        new("Denver, CO", 39.7392, -104.9903),
-        new("Seattle, WA", 47.6062, -122.3321)
-    ];
-
+    private List<CityOption> Cities = [];
     private CityOption? SelectedCity;
     private WeatherResponse? Weather;
     private List<DailyForecast>? Forecast;
@@ -60,7 +53,12 @@
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadWeatherAsync(Cities[0]);
+        Cities = Configuration.GetSection("DefaultCities").Get<List<CityOption>>() ?? [];
+
+        if (Cities.Count > 0)
+        {
+            await LoadWeatherAsync(Cities[0]);
+        }
     }
 
     // Function to load weather data for the selected city by calling the AzureWeatherApi.
@@ -75,9 +73,15 @@
         {
             (Weather, Forecast) = await WeatherService.GetWeatherDashboardAsync(city.Lat, city.Lon);
         }
+        catch (ApplicationException ex)
+        {
+            ErrorMessage = ex.Message;
+            Weather = null;
+            Forecast = null;
+        }
         catch (Exception)
         {
-            ErrorMessage = "Could not reach AzureWeatherApi. Make sure the API project is running on https://localhost:7074.";
+            ErrorMessage = "An unexpected error occurred whie processing weather data.";
             Weather = null;
             Forecast = null;
         }
