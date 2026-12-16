@@ -4,6 +4,7 @@
 @using AzureWeatherWebApp.Services
 @inject WeatherService WeatherService
 @inject IConfiguration Configuration
+@inject IJSRuntime JS
 
 <PageTitle>Azure Weather Dashboard</PageTitle>
 
@@ -12,6 +13,13 @@
     <p class="text-muted mb-4">Select a city to fetch live weather conditions.</p>
 
     <div class="d-flex flex-wrap gap-2 mb-4">
+
+        <button class="btn @(SelectedCity?.Name == "Current Location" ? "btn-primary" : "btn-outline-success")"
+            @onclick="UseCurrentLocationAsync"
+            disabled="@IsLoading">
+            📍Current Location
+        </button>
+
         @foreach (var city in Cities)
         {
             <button class="btn @(SelectedCity == city ? "btn-primary" : "btn-outline-primary")"
@@ -61,6 +69,26 @@
         }
     }
 
+    private async Task UseCurrentLocationAsync()
+    {
+        IsLoading = true;
+        ErrorMessage = null;
+
+        try
+        {
+            var coords = await JS.InvokeAsync<BrowserCoordinates>("GetBrowserLocation");
+
+            var currentLocation = new CityOption("Current Location", coords.Lat, coords.Lon);
+            
+            await LoadWeatherAsync(currentLocation);
+        }
+        catch (JSException ex)
+        {
+            ErrorMessage = $"Location access denied or unavailable: {ex.Message}";
+            IsLoading = false;
+        }
+    }
+
     // Function to load weather data for the selected city by calling the AzureWeatherApi.
     private async Task LoadWeatherAsync(CityOption city)
     {
@@ -81,7 +109,7 @@
         }
         catch (Exception)
         {
-            ErrorMessage = "An unexpected error occurred whie processing weather data.";
+            ErrorMessage = "An unexpected error occurred while processing weather data.";
             Weather = null;
             Forecast = null;
         }
