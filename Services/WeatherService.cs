@@ -1,6 +1,5 @@
 ﻿using AzureWeatherWebApp.Models;
 using System.Net.Http.Json;
-using static System.Net.WebRequestMethods;
 
 namespace AzureWeatherWebApp.Services
 {
