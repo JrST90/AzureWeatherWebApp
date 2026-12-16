@@ -1,6 +1,8 @@
 ﻿@page "/"
+@using AzureWeatherWebApp.Components
 @using AzureWeatherWebApp.Models
-@inject HttpClient Http
+@using AzureWeatherWebApp.Services
+@inject WeatherService WeatherService
 
 <PageTitle>Azure Weather Dashboard</PageTitle>
 
@@ -33,66 +35,14 @@
     }
     else if (Weather is not null && SelectedCity is not null)
     {
-        <div class="card shadow-sm" style="max-width: 420px;">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h3 class="card-title mb-0">@SelectedCity.Name</h3>
-                    <span class="fs-1" title="@Weather.Condition">@GetWeatherEmoji(Weather.IconCode)</span>
-                </div>
+        <CurrentWeatherCard CityName="@SelectedCity.Name" Weather="@Weather"/>
 
-                <h2 class="display-5 fw-bold mb-1">@Weather.Temperature.ToString("0.#")°F</h2>
-                <p class="lead mb-3">@Weather.Condition</p>
-
-                <ul class="list-group list-group-flush">
-                    <li class="list-group-item d-flex justify-content-between px-0">
-                        <span class="text-muted">Feels Like</span>
-                        <strong>@Weather.FeelsLike.ToString("0.#")°F</strong>
-                    </li>
-                    <li class="list-group-item d-flex justify-content-between px-0">
-                        <span class="text-muted">Humidity</span>
-                        <strong>@Weather.Humidity%</strong>
-                    </li>
-                    <li class="list-group-item d-flex justify-content-between px-0">
-                        <span class="text-muted">Wind Speed</span>
-                        <strong>@Weather.WindSpeed.ToString("0.#") mph</strong>
-                    </li>
-                </ul>
-            </div>
-        </div>
-
-        @if (Forecast is not null && Forecast.Count > 0)
-        {
-            <h3 class="mt-4 mb-3">5-Day Forecast</h3>
-            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-5 g-3">
-                @foreach (var day in Forecast)
-                {
-                    <div class="col">
-                        <div class="card h-100 shadow-sm text-center">
-                            <div class="card-body">
-                                <h6 class="card-subtitle mb-2 text-muted">@day.Date.ToString("ddd, MMM d")</h6>
-                                <div class="fs-1 my-2" title="@day.Condition">@GetWeatherEmoji(day.IconCode)</div>
-                                <p class="small mb-2">@day.Condition</p>
-                                <div>
-                                    <strong>@day.HighTemp.ToString("0")&deg;</strong>
-                                    <span class="text-muted"> / @day.LowTemp.ToString("0")&deg;</span>
-                                </div>
-                                <div class="small text-primary mt-1">
-                                    💧@day.PrecipitationProbability%
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                }
-            </div>
-        }
+        <ForecastGrid Forecast="@Forecast"/>
     }
 </div>
 
-@code {
-    private record CityOption(string Name, double Lat, double Lon);
-
-    private List<DailyForecast>? Forecast;
-
+@code 
+{
     private readonly List<CityOption> Cities =
     [
         new("Pittsburgh, PA", 40.4406, -79.9959),
@@ -104,6 +54,7 @@
 
     private CityOption? SelectedCity;
     private WeatherResponse? Weather;
+    private List<DailyForecast>? Forecast;
     private bool IsLoading;
     private string? ErrorMessage;
 
@@ -122,15 +73,7 @@
         // Pass latitude and longitude to the API to fetch weather data for the selected city.
         try
         {
-            var currentTask = Http.GetFromJsonAsync<WeatherResponse>($"/api/weather?lat={city.Lat}&lon={city.Lon}");
-
-            var forecastTask = Http.GetFromJsonAsync<List<DailyForecast>>($"/api/weather/forecast?lat={city.Lat}&lon={city.Lon}");
-
-            await Task.WhenAll(currentTask, forecastTask);
-
-            Weather = await currentTask;
-
-            Forecast = await forecastTask;
+            (Weather, Forecast) = await WeatherService.GetWeatherDashboardAsync(city.Lat, city.Lon);
         }
         catch (Exception)
         {
@@ -143,19 +86,4 @@
             IsLoading = false;
         }
     }
-
-    // Function to map weather icon codes to corresponding emojis for display.
-    private static string GetWeatherEmoji(int iconCode) => iconCode switch
-    {
-        1 or 2 or 3 => "☀️",
-        4 or 5 or 6 => "⛅",
-        7 or 8 => "☁️",
-        11 => "🌫️",
-        12 or 13 or 14 or 18 => "🌧️",
-        15 or 16 or 17 => "⛈️",
-        19 or 20 or 21 or 22 or 23 or 24 or 25 or 26 or 29 => "❄️",
-        33 or 34 => "🌙",
-        35 or 36 or 37 or 38 => "☁️",
-        _ => "🌡️"
-    };
 }

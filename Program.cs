@@ -1,3 +1,4 @@
+using AzureWeatherWebApp.Services;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 
@@ -16,6 +17,9 @@ namespace AzureWeatherWebApp
             {
                 BaseAddress = new Uri("https://localhost:7074")
             });
+
+            // Register WeatherService to the applications scope.
+            builder.Services.AddScoped<WeatherService>();
 
             await builder.Build().RunAsync();
         }

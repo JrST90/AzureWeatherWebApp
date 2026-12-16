@@ -1,0 +1,35 @@
+﻿@* Components/ForecastGrid.razor *@
+@using AzureWeatherWebApp.Models
+@using AzureWeatherWebApp.Helpers
+
+@if (Forecast is not null && Forecast.Count > 0)
+{
+    <h3 class="mt-4 mb-3">5-Day Forecast</h3>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-5 g-3">
+        @foreach (var day in Forecast)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm text-center">
+                    <div class="card-body">
+                        <h6 class="card-subtitle mb-2 text-muted">@day.Date.ToString("ddd, MMM d")</h6>
+                        <div class="fs-1 my-2" title="@day.Condition">@WeatherIconHelper.GetWeatherEmoji(day.IconCode)</div>
+                        <p class="small mb-2">@day.Condition</p>
+                        <div>
+                            <strong>@day.HighTemp.ToString("0")&deg;</strong>
+                            <span class="text-muted"> / @day.LowTemp.ToString("0")&deg;</span>
+                        </div>
+                        <div class="small text-primary mt-1">
+                            💧@day.PrecipitationProbability%
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code 
+{
+    [Parameter]
+    public List<DailyForecast>? Forecast { get; set; }
+}
