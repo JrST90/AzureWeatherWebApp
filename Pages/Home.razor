@@ -56,7 +56,7 @@
     private CityOption? SelectedCity;
     private WeatherResponse? Weather;
     private List<DailyForecast>? Forecast;
-    private bool IsLoading = true;
+    private bool IsLoading;
     private string? ErrorMessage;
 
     protected override async Task OnInitializedAsync()
@@ -109,7 +109,7 @@
         }
         catch (Exception)
         {
-            ErrorMessage = "An unexpected error occurred whie processing weather data.";
+            ErrorMessage = "An unexpected error occurred while processing weather data.";
             Weather = null;
             Forecast = null;
         }
