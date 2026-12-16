@@ -1,0 +1,39 @@
+﻿@* Components/CurrentWeatherCard.razor *@
+@using AzureWeatherWebApp.Models
+@using AzureWeatherWebApp.Helpers
+
+<div class="card shadow-sm" style="max-width: 420px;">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h3 class="card-title mb-0">@CityName</h3>
+            <span class="fs-1" title="@Weather.Condition">@WeatherIconHelper.GetWeatherEmoji(Weather.IconCode)</span>
+        </div>
+
+        <h2 class="display-5 fw-bold mb-1">@Weather.Temperature.ToString("0.#")°F</h2>
+        <p class="lead mb-3">@Weather.Condition</p>
+
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item d-flex justify-content-between px-0">
+                <span class="text-muted">Feels Like</span>
+                <strong>@Weather.FeelsLike.ToString("0.#")°F</strong>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+                <span class="text-muted">Humidity</span>
+                <strong>@Weather.Humidity%</strong>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+                <span class="text-muted">Wind Speed</span>
+                <strong>@Weather.WindSpeed.ToString("0.#") mph</strong>
+            </li>
+        </ul>
+    </div>
+</div>
+
+@code 
+{
+    [Parameter, EditorRequired]
+    public required string CityName { get; set; }
+
+    [Parameter, EditorRequired]
+    public required WeatherResponse Weather { get; set; }
+}
