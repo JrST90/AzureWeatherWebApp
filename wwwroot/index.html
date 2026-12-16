@@ -43,7 +43,10 @@
                         lon: position.coords.longitude
                     }),
                     (error) => reject(error.message),
-                    { timeout: 10000 }
+                    {
+                        enableHighAccuracy: false,
+                        timeout: 10000
+                    }
                 );
             });
         };
