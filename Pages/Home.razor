@@ -12,6 +12,17 @@
     <h1 class="mb-2">Current Weather</h1>
     <p class="text-muted mb-4">Select a city to fetch live weather conditions.</p>
 
+    <form class="input-group mb-3" style="max-width: 420px;" @onsubmit="SearchCityAsync">
+        <input type="text"
+               class="form-control"
+               placeholder="Search City (e.g. Austin, TX or Tokyo)"
+               @bind="Query"
+               disabled="@IsLoading"/>
+        <button class="btn btn-primary" type="submit" disabled="@(IsLoading || string.IsNullOrWhiteSpace(Query))">
+            Search
+        </button>
+    </form>
+
     <div class="d-flex flex-wrap gap-2 mb-4">
 
         <button class="btn @(SelectedCity?.Name == "Current Location" ? "btn-primary" : "btn-outline-success")"
@@ -33,7 +44,7 @@
     @if (IsLoading)
     {
         <div class="alert alert-info" style="max-width: 420px;">
-            Loading weather for @SelectedCity?.Name...
+            Loading weather for @(SelectedCity?.Name ?? "your current location")...
         </div>
     }
     else if (!string.IsNullOrEmpty(ErrorMessage))
@@ -58,7 +69,9 @@
     private List<DailyForecast>? Forecast;
     private bool IsLoading;
     private string? ErrorMessage;
+    private string Query = string.Empty;
 
+    // Function to initialize page on start up.
     protected override async Task OnInitializedAsync()
     {
         Cities = Configuration.GetSection("DefaultCities").Get<List<CityOption>>() ?? [];
@@ -69,8 +82,10 @@
         }
     }
 
+    // Function to load weather data for current location upon user request.
     private async Task UseCurrentLocationAsync()
     {
+        SelectedCity = null;
         IsLoading = true;
         ErrorMessage = null;
 
@@ -79,12 +94,38 @@
             var coords = await JS.InvokeAsync<BrowserCoordinates>("GetBrowserLocation");
 
             var currentLocation = new CityOption("Current Location", coords.Lat, coords.Lon);
-            
+
             await LoadWeatherAsync(currentLocation);
         }
         catch (JSException ex)
         {
             ErrorMessage = $"Location access denied or unavailable: {ex.Message}";
+            IsLoading = false;
+        }
+    }
+
+    private async Task SearchCityAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Query))
+            return;
+
+        try
+        {
+            var searchedCity = await WeatherService.SearchCityAsync(Query);
+
+            Query = string.Empty;
+
+            await LoadWeatherAsync(searchedCity);
+        }
+        catch (ApplicationException ex)
+        {
+            ErrorMessage = ex.Message;
+
+            IsLoading = false;
+        }
+        catch (Exception)
+        {
+            ErrorMessage = "An unexpected error occurred while searching for that city.";
             IsLoading = false;
         }
     }
